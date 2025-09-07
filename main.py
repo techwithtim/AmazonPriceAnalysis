@@ -40,9 +40,17 @@ def render_product_card(product: dict) -> None:
         with cols[1]:
             st.subheader(product.get("title") or product["asin"])
             info_cols = st.columns(3)
-            info_cols[0].metric("Price", f"{product.get('currency', '')} {product.get('price', '-')}")
+            currency = product.get('currency', '')
+            price = product.get('price', '-')
+            info_cols[0].metric("Price", f"{currency} {price}" if currency else str(price))
             info_cols[1].write(f"Brand: {product.get('brand', '-')}")
             info_cols[2].write(f"Stock: {product.get('stock', '-')}")
+            
+            # Show domain and location info
+            domain_info = f"amazon.{product.get('amazon_domain', 'com')}"
+            geo_info = product.get('geo_location', '-')
+            st.caption(f"Domain: {domain_info} | Location: {geo_info}")
+            
             st.write(product.get("url", ""))
             if st.button("Start competitor analysis", key=f"analyze_{product['asin']}"):
                 st.session_state["analyzing_asin"] = product["asin"]
@@ -118,7 +126,7 @@ def main() -> None:
             if st.button("Analyze with LLM", type="primary"):
                 with st.spinner("Running LLM analysis..."):
                     analysis_text = analyze_competition(parent_asin=selected_asin)
-                    st.write("LLM Analysis", value=analysis_text, height=300)
+                    st.markdown(analysis_text)
 
 
 if __name__ == "__main__":

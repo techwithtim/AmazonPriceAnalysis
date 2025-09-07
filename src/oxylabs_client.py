@@ -75,6 +75,10 @@ def scrape_product_details(asin: str, geo_location: str, domain: str) -> Dict[st
     if not normalized.get("asin"):
         # fallback inject asin
         normalized["asin"] = asin
+    
+    # Add domain and geo_location to track search context
+    normalized["amazon_domain"] = domain
+    normalized["geo_location"] = geo_location
     return normalized
 
 

@@ -29,6 +29,11 @@ def fetch_and_store_competitors(
     parent = db.get_product(parent_asin)
     if not parent:
         return []
+    
+    # Use parent product's domain and geo_location if available
+    search_domain = parent.get("amazon_domain", domain)
+    search_geo = parent.get("geo_location", geo_location)
+    st.write(f"🌍 Using domain: {search_domain}, location: {search_geo}")
         
     # Get all possible categories for searching
     search_categories = []
@@ -49,10 +54,10 @@ def fetch_and_store_competitors(
     for category in search_categories[:3]:  # Limit to top 3 categories to avoid too many requests
         search_results = search_competitors(
             query_title=parent["title"],
-            domain=domain,
+            domain=search_domain,
             categories=[category],
             pages=pages,
-            geo_location=geo_location,
+            geo_location=search_geo,
         )
         all_results.extend(search_results)
     
@@ -62,8 +67,8 @@ def fetch_and_store_competitors(
         if r.get("asin") and r.get("asin") != parent_asin
     ))
     
-    # Fetch full details for each competitor
-    product_details = scrape_multiple_products(competitor_asins[:20], geo_location=geo_location, domain=domain)  # Limit to top 20 competitors
+    # Fetch full details for each competitor using same domain/location
+    product_details = scrape_multiple_products(competitor_asins[:20], geo_location=search_geo, domain=search_domain)  # Limit to top 20 competitors
     
     # Store competitors with relationship to parent
     stored_competitors = []
@@ -76,9 +81,12 @@ def fetch_and_store_competitors(
     st.write("📊 Competitor Summary:")
     for comp in stored_competitors:
         price = comp.get("price", "N/A")
+        currency = comp.get("currency", "")
         if isinstance(price, (int, float)):
-            price = f"${price:,.2f}"
-        st.write(f"• {comp.get('title')} - {price}")
+            price_str = f"{currency} {price:,.2f}" if currency else f"${price:,.2f}"
+        else:
+            price_str = str(price)
+        st.write(f"• {comp.get('title')} - {price_str}")
     st.write("---")
     
     return stored_competitors
